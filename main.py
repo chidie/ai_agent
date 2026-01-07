@@ -5,6 +5,8 @@ from langchain.agents import create_agent
 from langchain.messages import SystemMessage, HumanMessage
 from langchain_core.output_parsers import PydanticOutputParser
 
+from tools import search_tool, wiki_tool, save_to_txt
+
 load_dotenv()
 
 # Output schema
@@ -19,7 +21,7 @@ parser = PydanticOutputParser(pydantic_object=ResearchResponse)
 # New Agent API
 interview_agent = create_agent(
     model="openai:gpt-4o-mini",
-    tools=[],      
+    tools=[search_tool, wiki_tool, save_to_txt],      
     system_prompt=SystemMessage(
         content=[
             {
@@ -36,18 +38,21 @@ interview_agent = create_agent(
 )
 
 # Run the agent
+query = input("What can I help you with?")
 result = interview_agent.invoke(
     {
         "messages": [
-            HumanMessage("How many years of work experience qualifies for a senior AI engineer?")
+            HumanMessage(query)
         ]
     }
 )
 
-
-ai_content = result['messages'][-1].content  # last message is AIMessage
-parsed = parser.parse(ai_content)
-print(parsed.topic)
-print(parsed.summary)
-print(parsed.sources)
-print(parsed.tools_used)
+try:    
+    ai_content = result['messages'][-1].content  # last message is AIMessage
+    parsed = parser.parse(ai_content)
+    print(parsed.topic)
+    print(parsed.summary)
+    print(parsed.sources)
+    print(parsed.tools_used)
+except Exception as e:
+    print("Error parsing response", e)
